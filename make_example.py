@@ -10,8 +10,10 @@ The PNG is rendered with headless Chrome (path below); if Chrome isn't found,
 open example_tracks.html in a browser instead.
 
 Drawing conventions shown (see README, "Tracks variant"):
-  - All of a batter's pitches go on their first row: strikes above the dashed
-    line, balls below.
+  - All of a batter's pitches go on their first row: balls above the dashed
+    line, strikes and fouls below (read top then bottom: the umpire's 3-2).
+    Contact `x` sits on the dashed line. A foul after strike two may go on
+    either track (written `=` in the data to put it on the top track).
   - Plate holds only the batter's own result (x1, BB, circled outs).
     Runner actions (p, w, s) are written on the runner's line.
   - A runner leaves a base near the TOP of a row and arrives near the BOTTOM,
@@ -33,7 +35,29 @@ OUT_HTML = os.path.join(HERE, 'example_tracks.html')
 OUT_PNG = os.path.join(HERE, 'example_tracks.png')
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 INK = '#1a3fa0'
-STRIKES = set("/'-")
+STRIKES = set("/'-")   # lower track; everything else but x and = is a ball (top track)
+
+
+def changeover_row(pitcher=''):
+    """The empty row after a half-inning. The scorer marks it with three short
+    strokes at each end, writes the summary at the HOME end and the next
+    half-inning's pitcher in the Batter box (P:Ava)."""
+    return (f'P:{pitcher}' if pitcher else '', '', '', {}, 'chg')
+
+
+def changeover(rows, pitchers=()):
+    """Insert a changeover row after each half-inning's last row (inning_end True)."""
+    out, nxt = [], iter(pitchers)
+    for r in rows:
+        out.append(r)
+        if r[4] is True:
+            out.append(changeover_row(next(nxt, '')))
+    return out
+
+
+def breaks(rows):
+    """Row indices of the changeover rows."""
+    return [i for i, r in enumerate(rows) if r[4] == 'chg']
 
 
 def circ(text):
@@ -45,7 +69,9 @@ def circ(text):
 # Each row: (batter, pitches, plate, {base_col: text}, inning_end)
 #   batter/pitches only on an at-bat's first row; base_col 1-3 = 1B-3B, 4 = HOME.
 # Each runner: on = row they reached 1B from Plate;
-#   moves = [row, to_col, label, 'out' | 'join'?]; through = last row to keep them on base.
+#   moves = [row, to_col, label, 'out' | 'join' | '', arrive?]; through = last row to keep them on base.
+#   arrive (0-1) sets how far down the row a move lands, so several moves can share one
+#   row in order (compressed style); the batter's own line can use 'at' the same way.
 #   'join' ends the move inside column to_col, merging into the batter's line (home runs).
 # at_bats = (first row, last row).
 
@@ -61,17 +87,18 @@ AWAY = {
         ('Eve #2', "''/",   '',          {},                 False),  # 7  Cat steals 3rd
         ('',       '',      circ('K'),   {},                 False),  # 8
         ('Fay #5', ".x",    '',          {1: circ('6-3')},   True),   # 9  Cat stranded
-        ('Gia #9', "....",  'BB',        {},                 False),  # 10
-        ('Hal #3', ".'.",   '',          {2: circ('CS')},    False),  # 11 Gia caught stealing
+        changeover_row(),                                             # 10 changeover
+        ('Gia #9', "....",  'BB',        {},                 False),  # 11
+        ('Hal #3', ".'.",   '',          {2: circ('CS')},    False),  # 12 Gia caught stealing
     ],
     'runners': [
         {'on': 0,  'moves': [[1, 2, 's'], [3, 3, 'p'], [4, 4]]},              # Ava
         {'on': 2,  'moves': [[3, 2, 'p'], [4, 3], [5, 4, 'w']]},              # Bea
         {'on': 4,  'moves': [[5, 2, 'w'], [7, 3, 's']], 'through': 9},        # Cat
-        {'on': 10, 'moves': [[11, 2, 's', 'out']]},                           # Gia
+        {'on': 11, 'moves': [[12, 2, 's', 'out']]},                           # Gia
     ],
-    'at_bats': [(0, 0), (1, 2), (3, 4), (5, 6), (7, 8), (9, 9), (10, 10), (11, 11)],
-    'summary': [9, 'O:3 H:2/2 R:2/2'],
+    'at_bats': [(0, 0), (1, 2), (3, 4), (5, 6), (7, 8), (9, 9), (11, 11), (12, 12)],
+    'summary': [9, 'O:3 H:2/2', '2'],
 }
 
 HOME = {
@@ -94,25 +121,29 @@ HOME = {
         {'on': 3, 'moves': [[6, 2, 'p'], [7, 3, 'w']], 'through': 9},         # Lu (stranded)
     ],
     'at_bats': [(0, 0), (1, 1), (2, 2), (3, 3), (4, 5), (6, 8), (9, 9)],
-    'summary': [9, 'O:3 H:0/0 R:3/3'],
+    'summary': [9, 'O:3 H:0/0', '3'],
 }
 
 
 # ── HTML for filled rows ──────────────────────────────────────────────────────
 def pitches_cell(seq):
-    top = ''.join(f'<i>{c if c in STRIKES else "&nbsp;"}</i>' for c in seq)
-    bot = ''.join(f'<i>{"&nbsp;" if c in STRIKES else c}</i>' for c in seq)
-    return (f'<td class="col-p"><div class="trk trk-s ink">{top}</div>'
-            f'<div class="trk trk-b ink">{bot}</div></td>')
+    def slots(pick):
+        return ''.join(f'<i>{pick(c) or "&nbsp;"}</i>' for c in seq)
+    top = slots(lambda c: '-' if c == '=' else (c if c not in STRIKES and c != 'x' else ''))
+    bot = slots(lambda c: c if c in STRIKES else '')
+    on_line = slots(lambda c: c if c == 'x' else '')
+    return (f'<td class="col-p"><div class="trk trk-top ink">{top}</div>'
+            f'<div class="trk trk-bot ink">{bot}</div>'
+            f'<div class="trk-x ink">{on_line}</div></td>')
 
 
 def row_html(batter, seq, plate, marks, end):
-    tds = [f'<td class="col-ab"><div class="ink name">{batter}</div></td>',
+    tds = [f'<td class="col-ab"><div class="ink name">{batter}</div></td>',  # P:Ava on a changeover
            pitches_cell(seq),
            f'<td class="col-plate"><div class="ink mk">{plate}</div></td>']
     for i, cls in enumerate(['col-b1', 'col-b2', 'col-b3', 'col-home'], start=1):
         tds.append(f'<td class="{cls}"><div class="ink mk">{marks.get(i, "")}</div></td>')
-    attr = ' class="inning-end"' if end else ''
+    attr = ' class="chg"' if end == 'chg' else ''
     return f'        <tr{attr}>{"".join(tds)}</tr>'
 
 
@@ -132,36 +163,42 @@ CSS = f'''
   .mk   {{ padding-left: 5px; }}
   td.col-home .mk {{ padding-left: 40%; }}
   td.col-b1 .mk, td.col-b2 .mk {{ padding-left: 22%; }}
-  .trk.ink {{ padding-left: 4px; font-size: 12pt; }}
-  .trk i {{ display: inline-block; width: 10px; font-style: normal; text-align: center; }}
+  .trk.ink {{ padding-left: 4px; font-size: 12pt; line-height: {g.TRACKS_ROW_PX // 2}px; }}
+  .trk i, .trk-x i {{ display: inline-block; width: 10px; font-style: normal; text-align: center; }}
+  td.col-p {{ position: relative; }}
+  td.col-p .trk-x {{ position: absolute; left: 0; top: 0; height: {g.TRACKS_ROW_PX}px; padding-left: 4px;
+                     font-size: 12pt; line-height: {g.TRACKS_ROW_PX}px; transform: translateY(-2px); }}
   .circ {{ border: 1.2pt solid {INK}; border-radius: 50%; padding: 0 4px; line-height: 14px;
            display: inline-block; background: #fff; position: relative; z-index: 3; }}
-  tr.inning-end td {{ border-bottom: 3pt double #333; }}
   svg text.cause {{ font-family: "Bradley Hand", cursive; font-weight: bold; font-size: 10.5pt; fill: {INK};
                     paint-order: stroke; stroke: #fff; stroke-width: 3px; }}
   svg text.summary {{ font-size: 9.5pt; stroke-width: 5px; }}
-  svg.overlay {{ position: absolute; left: 0; top: 0; pointer-events: none; }}
+  svg text.hlabel {{ font-size: 8.5pt; stroke-width: 0; }}
+  svg text.runs {{ font-size: 11pt; stroke-width: 0; }}
+  svg.overlay {{ position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }}
+  tr.chg td.col-ab .name {{ padding-left: 13px; }}  /* clear of the break strokes */
 '''
 
 # Pen strokes are drawn in the browser from the real cell positions.
 DRAW_JS = r'''
+function drawZones(ROOT, ZONES) {
 const COLS = ["col-plate", "col-b1", "col-b2", "col-b3", "col-home"];
 const TOP = 0.28, LOW = 0.72;   // leave a base near the top of a row, arrive near the bottom
 const svgns = 'http://www.w3.org/2000/svg';
 const svg = document.createElementNS(svgns, 'svg');
 svg.setAttribute('class', 'overlay');
-svg.setAttribute('width', document.body.scrollWidth);
-svg.setAttribute('height', document.body.scrollHeight);
+svg.setAttribute('width', ROOT.scrollWidth);
+svg.setAttribute('height', ROOT.scrollHeight);
 svg.innerHTML = '<defs><marker id="ah" markerUnits="userSpaceOnUse" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">'
   + '<path d="M0,0 L7,3.5 L0,7 z" fill="' + INK + '"/></marker></defs>';
-document.body.appendChild(svg);
-const sx = window.scrollX, sy = window.scrollY;
+ROOT.appendChild(svg);
+const rr = ROOT.getBoundingClientRect(), sx = -rr.left, sy = -rr.top;
 function el(tag, attrs) {
   const e = document.createElementNS(svgns, tag);
   for (const k in attrs) e.setAttribute(k, attrs[k]);
   svg.appendChild(e); return e;
 }
-const tbodies = document.querySelectorAll('.zone tbody');
+const tbodies = ROOT.querySelectorAll('.zone tbody');
 ZONES.forEach((z, zi) => {
   const trs = tbodies[zi].children;
   const pt = (r, col, frac) => {
@@ -182,8 +219,17 @@ ZONES.forEach((z, zi) => {
                      stroke: INK, 'stroke-width': 1.8, 'stroke-linecap': 'round' });
   });
   z.runners.forEach(rn => {
-    let row = rn.on, col = rn.to || 1, cur = pt(row, col, LOW);
-    line(pt(row, 0, LOW), cur, true);               // batter reaches base (1B unless 'to')
+    let row = rn.on, col = rn.carry || rn.to || 1, cur;
+    if (rn.carry) {                                 // carried over from the previous column:
+      cur = pt(row, col, 0);                        // enters at the top, dotted at the new at-bat
+      const nxt = pt(row, col, TOP);
+      line(cur, nxt, false);
+      el('circle', { cx: nxt[0], cy: nxt[1], r: 3.2, fill: INK });
+      cur = nxt;
+    } else {
+      cur = pt(row, col, rn.at || LOW);             // 'at': arrival height, for compressed rows
+      line(pt(row, 0, rn.at || LOW), cur, true);    // batter reaches base (1B unless 'to')
+    }
     const holdTo = r => {                           // stay on base down to row r
       for (let rr = row + 1; rr <= r; rr++) {
         const nxt = pt(rr, col, TOP);
@@ -193,9 +239,9 @@ ZONES.forEach((z, zi) => {
       }
       row = r;
     };
-    rn.moves.forEach(([r, c, lbl, out]) => {
-      holdTo(r);
-      let to = pt(r, c, LOW);
+    rn.moves.forEach(([r, c, lbl, out, frac]) => {  // frac: arrival height in the row (compressed
+      holdTo(r);                                    // rows stack several moves top to bottom)
+      let to = pt(r, c, frac || LOW);
       if (out === 'join') {                         // merge into the batter's line inside column c
         const d = trs[r].querySelector('td.' + COLS[c]).getBoundingClientRect();
         to = [d.left + d.width * 0.9 + sx, to[1]];
@@ -205,29 +251,55 @@ ZONES.forEach((z, zi) => {
                  .textContent = lbl;
       cur = to; col = c;
     });
-    if (rn.through) {                               // stranded: hold down to the double line
-      holdTo(rn.through);
-      const end = pt(rn.through, col, 1.0);
-      line(cur, end, false);
+    if (rn.through) {                               // stranded: hold only down to the last new
+      let last = row;                               // batter who came up while she was on base;
+      for (let rr = row + 1; rr <= rn.through; rr++) if (starts.has(rr)) last = rr;
+      holdTo(last);                                 // no new batter, no line
     }
   });
-  if (z.summary) {                                  // inning summary written on the double line
-    const [r, txt] = z.summary;
-    const d = trs[r].getBoundingClientRect();
-    el('text', { x: d.right - 6 + sx, y: d.bottom + 14 + sy, 'text-anchor': 'end', class: 'cause summary' })
+  (z.summaries || (z.summary ? [z.summary] : [])).forEach(([r, txt, runs]) => {
+    const d = trs[r].getBoundingClientRect();     // inning summary, in the changeover row below r:
+    const h = trs[r].querySelector('td.col-home').getBoundingClientRect();
+    const cy = d.bottom + d.height * 0.5 + sy;    // O and H to the left of HOME,
+    el('text', { x: h.left - 5 + sx, y: cy + 4, 'text-anchor': 'end', class: 'cause summary' })
       .textContent = txt;
-  }
+    if (runs !== undefined) {                     // the inning's runs boxed in HOME
+      const cx = h.left + h.width * 0.42 + sx, s = 17;
+      el('rect', { x: cx - s / 2, y: cy - s / 2, width: s, height: s, fill: 'none',
+                   stroke: INK, 'stroke-width': 1.4 });
+      el('text', { x: cx, y: cy + 5, 'text-anchor': 'middle', class: 'cause runs' }).textContent = runs;
+    }
+  });
+  (z.labels || []).forEach(([r, txt]) => {          // half-inning name (T2, B2) in the margin
+    const d = trs[r].getBoundingClientRect();
+    el('text', { x: d.left - 3 + sx, y: d.top + 12 + sy, 'text-anchor': 'end', class: 'cause hlabel' })
+      .textContent = txt;
+  });
+  (z.breaks || []).forEach(r => {                   // changeover: trace the printed rules above and
+    const d = trs[r].getBoundingClientRect();       // below the row, then three short strokes at each
+    [d.top, d.bottom].forEach(y =>                  // end, reaching into the margin / column gap
+      el('line', { x1: d.left + sx, y1: y + sy, x2: d.right + sx, y2: y + sy,
+                   stroke: INK, 'stroke-width': 3.2, 'stroke-linecap': 'square' }));
+    [0.3, 0.5, 0.7].forEach(f => {
+      const y = d.top + d.height * f + sy;
+      line([d.left - 6 + sx, y], [d.left + 9 + sx, y]);
+      line([d.right - 9 + sx, y], [d.right + 6 + sx, y]);
+    });
+  });
 });
+}
 '''
 
 
 def build():
     html, _ = g.build_html('letter', 'landscape', 0.4, g.TRACKS_ROW_PX, 'tracks')
     html = fill_zone(html, 0, AWAY['rows'])
-    html = fill_zone(html, 1, HOME['rows'])
-    zones = [{k: z[k] for k in ('runners', 'at_bats', 'summary') if k in z} for z in (AWAY, HOME)]
+    home_rows = changeover(HOME['rows'])
+    html = fill_zone(html, 1, home_rows)
+    zones = [dict({k: z[k] for k in ('runners', 'at_bats', 'summary') if k in z}, breaks=breaks(rows))
+             for z, rows in ((AWAY, AWAY['rows']), (HOME, home_rows))]
     script = (f'<script>\nconst INK = "{INK}";\nconst ZONES = {json.dumps(zones)};\n'
-              f'{DRAW_JS}</script>\n')
+              f'{DRAW_JS}drawZones(document.body, ZONES);\n</script>\n')
     html = html.replace('</style>', CSS + '</style>', 1).replace('</body>', script + '</body>', 1)
     with open(OUT_HTML, 'w') as f:
         f.write(html)

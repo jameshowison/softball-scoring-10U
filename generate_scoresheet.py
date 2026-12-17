@@ -43,7 +43,7 @@ COLUMNS_2UP = [
 ]
 
 # tracks: one row per action, slightly taller rows; the batter's first row holds
-# every pitch of the at-bat on two tracks (strikes above, balls below), so the
+# every pitch of the at-bat on two tracks (balls above, strikes below), so the
 # Pitches column is wider. Runner-action rows leave Plate blank; p / w / s are
 # written on the runner's line.
 COLUMNS_TRACKS = [
@@ -114,12 +114,12 @@ def build_html(size, orientation, margin_in, row_height_px, layout='standard'):
     # ── Table markup ──────────────────────────────────────────────────────────
     def header_label(cls, lbl):
         if layout == 'tracks' and cls == 'col-p':
-            return 'Pitches <span class="hint">&#9650;strikes &#9660;balls</span>'
+            return 'Pitches <span class="hint">&#9650;balls &#9660;strikes</span>'
         return lbl
     header_cells = ''.join(f'<th class="{cls}">{header_label(cls, lbl)}</th>' for cls, lbl, _ in columns)
     def empty_cell(cls):
         if layout == 'tracks' and cls == 'col-p':
-            return '<td class="col-p"><div class="trk trk-s"></div><div class="trk trk-b"></div></td>'
+            return '<td class="col-p"><div class="trk trk-top"></div><div class="trk trk-bot"></div></td>'
         return f'<td class="{cls}"><div></div></td>'
     empty_cells  = ''.join(empty_cell(cls) for cls, _, _ in columns)
     data_row     = f'        <tr>{empty_cells}</tr>'
@@ -263,9 +263,9 @@ def build_html(size, orientation, margin_in, row_height_px, layout='standard'):
     tracks_css = ''
     if layout == 'tracks':
         tracks_css = f'''\
-  /* pitches on two tracks: strikes & fouls above the line, balls below */
+  /* pitches on two tracks: balls above the line, strikes & fouls below, contact on it */
   td.col-p .trk   {{ height: {row_height_px / 2}px; line-height: {row_height_px / 2}px; }}
-  td.col-p .trk-s {{ border-bottom: 0.5pt dashed #999; }}
+  td.col-p .trk-top {{ border-bottom: 0.5pt dashed #999; }}
   th .hint {{ font-weight: normal; font-size: 6pt; color: #444; }}
 '''
 

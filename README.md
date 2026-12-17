@@ -8,13 +8,14 @@ This repo contains a scoresheet adapted for the joys of 10U softball.  Sure, som
 
 In the repo is:
 - a tutorial explanation of the scoring approach (rest of this README)
-- printable sheets, landscape and portrait: `scoresheet_letter_tracks_landscape.html` and `scoresheet_letter_tracks_portrait.html` (and see the bottom for a plain notepad paper approach)
+- `make_book.py`, which builds a print-ready scorebook PDF: four instruction pages (a one-page reference, the worked example game above, the same game compressed, and single situations), then blank scoring pages
+- printable single sheets, landscape and portrait: `scoresheet_letter_tracks_landscape.html` and `scoresheet_letter_tracks_portrait.html` (and see the bottom for a plain notepad paper approach)
 - `generate_scoresheet.py` (Claude written), which makes the sheets and can be used for customization
 - `make_example.py`, which draws the full example below, and `make_readme_figures.py`, which draws the small figures in this README (`figures/`)
 
-Here's a filled-in sheet, one inning for each team:
+Here's a filled-in scorebook page: four innings, with half-innings alternating down the columns:
 
-![A worked example: one inning for each team](example_tracks.png)
+![A worked example: four innings on one scorebook page](example_book.png)
 
 ## How to use
 
@@ -32,17 +33,17 @@ You read the game downward like a timeline, not around a diamond per batter. The
 
 ## The Sheet Layout
 
-The sheet is landscape, with one team on each half.
+A scorebook page is landscape, with three tables side by side. The game is one timeline: **half-innings alternate down each column**, Away 1st, Home 1st, Away 2nd, Home 2nd, … A **changeover row** separates each half-inning from the next, so there are no team sections to keep track of, and a game usually fits on one open spread of the book. When a column fills, carry straight on at the top of the next one, with a dot on each occupied base.
 
 | Column | What Goes Here |
 |--------|----------------|
 | Batter | Player name and jersey number (e.g., `Ava #7`), on the first row of their at-bat only. |
-| Pitches | Every pitch of the at-bat, on the batter's first row, on two tracks: strikes and fouls above the dashed line, balls and contact below. |
+| Pitches | Every pitch of the at-bat, on the batter's first row, on two tracks: balls above the dashed line, strikes and fouls below it, contact `x` on the line. |
 | Plate | The batter's result: `x1` `x2` `x3` `x4` for hits, `BB`, `HBP`, `FC`, `K d3`, and outs (circled). |
 | 1B, 2B, 3B | Runner lines. Outs at a base are circled in that base's column. |
 | HOME | Runs scored, numbered through the inning: R1, R2, … |
 
-Rows are 30px, which gives 21 rows per team on a landscape page. The columns tell a spatial story: Plate → 1B → 2B → 3B → HOME. Every out goes where it happened.
+Rows are 30px, which gives 21 rows per table and 63 per page. The columns tell a spatial story: Plate → 1B → 2B → 3B → HOME. Every out goes where it happened.
 
 ---
 
@@ -52,17 +53,17 @@ Here's a quiet inning. Three outs, no runs. Read it top to bottom:
 
 ![First inning: a dropped third strike, a walk, a fly out, a strikeout and a groundout](figures/first_inning.png)
 
-**Ava #7** sees five pitches. Above the line: `'` (strike looking), `/` (strike swinging), `/` (strike swinging). Below the line: `..`, two balls. That's three strikes, but the catcher drops strike three and Ava beats it to first. `K d3` in Plate records a dropped third strike: a strikeout for the pitcher, but not an out, so it isn't circled. The line from Plate into 1B shows her reaching base.
+**Ava #7** sees five pitches. Above the line: `..`, two balls. Below the line: `'` (strike looking), `/` (strike swinging), `/` (strike swinging). Read top then bottom, the way the umpire calls it: the count reached 2-2, then strike three. That's three strikes, but the catcher drops strike three and Ava beats it to first. `K d3` in Plate records a dropped third strike: a strikeout for the pitcher, but not an out, so it isn't circled. The line from Plate into 1B shows her reaching base.
 
-**Bea #4** sees four balls: `....` below the line, `BB` in Plate. Bea's line runs from Plate into 1B. Ava is forced to 2B, so her line leaves 1B near the top of Bea's row and arrives at 2B near the bottom. The line has no label, because she moved on the batter's play.
+**Bea #4** sees four balls: `....` above the line, `BB` in Plate. Bea's line runs from Plate into 1B. Ava is forced to 2B, so her line leaves 1B near the top of Bea's row and arrives at 2B near the bottom. The line has no label, because she moved on the batter's play.
 
-**Cat #6** sees a ball and a swinging strike, then makes contact: `x` sits below the line with the balls. The circled `F8` in Plate is a fly ball caught by the center fielder (8). **Circles always mean an out.** A fly out resolves at the plate and field, since the batter never reaches a base, so it goes in Plate.
+**Cat #6** sees a ball and a swinging strike, then makes contact: `x` sits on the line itself. The circled `F8` in Plate is a fly ball caught by the center fielder (8). **Circles always mean an out.** A fly out resolves at the plate and field, since the batter never reaches a base, so it goes in Plate.
 
 **Deb #8** takes two balls and swings through strike three: circled `K`.
 
 **Eve #2** grounds out to second: circled `4-3` in the 1B column. The second baseman (4) fielded it and threw to first (3). It's in the 1B column because that's where the out was made; Plate is blank because nothing happened at the plate.
 
-Ava and Bea **hold** their bases. Holding is a straight vertical line down the base's column. A **dot** marks each occupied base at the start of every at-bat, so reading across a batter's first row shows who was on base when they came up. At three outs both runners are stranded, and their lines end at the inning's double line, where the inning summary is written.
+Ava and Bea **hold** their bases. Holding is a straight vertical line down the base's column. A **dot** marks each occupied base at the start of every at-bat, so reading across a batter's first row shows who was on base when they came up. At three outs both runners are stranded. Their lines stop at the dot for the last batter who came up: a line is only drawn down to a new batter, so with no new batter there is no line.
 
 ---
 
@@ -70,21 +71,21 @@ Ava and Bea **hold** their bases. Holding is a straight vertical line down the b
 
 | Mark | Meaning | Track |
 |------|---------|-------|
-| `.` | Ball | below the line |
-| `x` | Contact (bat hit ball) | below the line |
-| `/` | Strike swinging | above the line |
-| `'` | Strike looking | above the line |
-| `-` | Foul | above the line |
+| `.` | Ball | above the line |
+| `/` | Strike swinging | below the line |
+| `'` | Strike looking | below the line |
+| `-` | Foul | below the line (after strike two, either line) |
+| `x` | Contact (bat hit ball) | on the line |
 
-Write the marks left to right in the order they're thrown, each in its own slot, so the two tracks stay in step. To read the count, tally each track: balls below, strikes above. A foul only adds a strike until there are two, so with two strikes, further fouls are just extra marks above the line.
+Write the marks left to right in the order they're thrown, each in its own slot, so the two tracks stay in step. To read the count, tally the top track, then the bottom: balls, then strikes, the same order as the umpire's "3-2". A foul only adds a strike until there are two. After that, extra fouls don't change the count, so put them wherever there's room, on either line.
 
-Pitch marks never cause a new row on their own. A new row starts when something happens: the batter's result, or a runner moving.
+Pitch marks never cause a new row on their own. A new row starts when something happens: the batter's result, or (in the full style) a runner moving. In the compressed style, runner moves stay inside the batter's row; see [Compressed](#compressed-runner-moves-inside-the-batters-row).
 
 ### Optional pitch quality marks
 
-For coaches who want pitch-location data after the game, a ball can be written as a direction mark instead of a dot: `^` high, `v` in the dirt, `<` way left, `>` way right. They still sit below the line and still count as balls.
+For coaches who want pitch-location data after the game, a ball can be written as a direction mark instead of a dot: `^` high, `v` in the dirt, `<` way left, `>` way right. They still sit above the line and still count as balls.
 
-A swinging strike at a bad pitch, a chase, can be written as a squiggly `/` above the line. It still counts as a strike. A called strike needs no mark: the umpire said it was in the zone.
+A swinging strike at a bad pitch, a chase, can be written as a squiggly `/` below the line. It still counts as a strike. A called strike needs no mark: the umpire said it was in the zone.
 
 ---
 
@@ -123,7 +124,7 @@ A batter who reaches draws a horizontal line from Plate into the base they reach
 - **Put a dot at each occupied base at the start of a new at-bat.**
 - **The batter** draws a horizontal line from Plate into the lower part of the base box they reached, on their result row.
 - **An out** ends the line at a circled play, with no arrowhead.
-- **A stranded runner's** line ends at the inning's double line.
+- **A stranded runner's** line ends at the dot for the last batter who came up. With no new batter, no line is drawn.
 - **A run** ends the line in HOME, labelled R1, R2, … through the inning.
 
 On a home run, the batter draws a long line all the way from Plate to HOME, and each runner drops down into it with a short diagonal inside their own base's column, like tributaries joining a river:
@@ -146,7 +147,7 @@ When a runner moves on something other than the batter's play, write the cause o
 | `sf` | Scoring on a sacrifice fly |
 | *(none)* | Forced, or moved on the batter's play |
 
-A runner action ends the row, but not the at-bat. The batter keeps hitting on the next row, and their pitches keep going on their first row.
+In the full style shown here, a runner action ends the row, but not the at-bat. The batter keeps hitting on the next row, and their pitches keep going on their first row. (The compressed style, below, draws these moves inside the batter's row instead.)
 
 Here's Ava on first when the catcher can't hold onto anything:
 
@@ -194,26 +195,49 @@ Here's an inning with multiple runner actions: 4 runs, hitting the run limit:
 ![Medium inning: a steal and passed balls](figures/medium_inning.png)
 
 - **Ava #7** singles on the third pitch. One row, done.
-- **Bea #4** is up. Ava steals second (`s`). The row ends; next row, Bea walks. All six of Bea's pitches are on her first row: two strikes above the line, four balls below.
+- **Bea #4** is up. Ava steals second (`s`). The row ends; next row, Bea walks. All six of Bea's pitches are on her first row: four balls above the line, two strikes below.
 - **Cat #6**: a passed ball (`p`) moves both runners up. Next row, Cat singles. Ava scores (R1).
 - **Deb #8**: another passed ball moves Cat and Bea up. Next row, Deb doubles. Bea scores (R2), Cat goes to 3rd, and Deb's line runs from Plate all the way into 2B.
 - **Eve #2**: passed ball, Cat scores (R3). Another passed ball, Deb scores (R4). Run limit. Eve's at-bat never finishes.
 
 Every row ends with something happening. No wasted rows. You can count a pitcher's pitches by reading down the Pitches column.
 
+### Compressed: Runner Moves Inside the Batter's Row
+
+There are two styles: **full**, one row per action, as in everything above, and **compressed**. Compressed is how the sheet actually gets used at games. It is "Option 1" from the original design notes (`explore.md`, removed but still in git history at commit `c281447`), adjusted so the base columns stay exact.
+
+In practice, one row per runner action uses a lot of rows. The compressed style draws the runner moves that happen during an at-bat **inside the batter's own row, in order from top to bottom**. For example, a passed ball is a short diagonal in the upper part of the row, and the advances on the batter's hit are lower down. The batter's own line arrives low in the row, after the runner moves. Here is the same medium inning:
+
+![Medium inning, compressed: runner moves drawn inside each batter's row](figures/medium_compressed.png)
+
+- **Bea #4**: Ava's steal (`s`) and Bea's walk share one row.
+- **Cat #6**: the passed ball (`p`) moves Ava to 3rd and Bea to 2nd high in the row. Then Cat singles: Ava scores (R1) and Cat's line arrives at 1B low in the row.
+- **Deb #8**: the same pattern. A passed ball, then a double.
+- **Eve #2**: two passed balls, each scoring a run, are too much for one row, so the at-bat takes a second row (with the L). Use a second row like this only when things get wild.
+
+Nine rows become six. Base positions are still exact at every row boundary, and the order inside a row reads top to bottom. The scorebook's two example pages show the same game both ways.
+
+The rules for compressed rows:
+
+- A runner move during the at-bat is a diagonal inside the batter's row. Moves that happen first sit higher in the row.
+- The cause label (`p`, `w`, `s`, …) goes on the move, as usual.
+- The batter's own line arrives low in the row, after the runner moves.
+- Overthrows after a hit can stay in the row too, as long as it stays readable.
+- When two or more moves by the same runner, or several runs, would crowd one row, use a second row with an L. That's the "things got wild" exception, not the default.
+
 ---
 
 ## Inning Boundaries and Summaries
 
-When an inning ends, draw a double line under its last row, across all columns. Write the summary just under the double line at the HOME end:
+When a half-inning ends, the next row is the changeover row. Nobody draws straight lines in the bleachers, so instead of drawing a double line, trace the printed lines above and below the row, and add three short strokes at each end, reaching out past the table into the margin or the gap between tables. It stands out when you scan down the page. In it, write the inning's runs in the HOME column with a square drawn around them, and the rest of the summary just to the left:
 
-`O:2 H:3/5 R:1/4`
+`O:2 H:3/5`  ▢`1`
 
 - O: outs this inning
 - H: hits this inning / running game total
-- R: runs this inning / running game total
+- ▢: runs this inning, boxed in HOME (the game total is in the box score at the top of the page)
 
-Add `RUN LIMIT` when the inning ended on the run limit. If the pitcher changes for the next inning, write `P↓Name#N` at the left end of the double line.
+Add `RUN LIMIT` after H when the inning ended on the run limit. Write the next half-inning's pitcher in the changeover row's Batter box, `P:Ava`, and name the next half-inning (`B1`, `T2`, …) in the margin just under the row.
 
 ---
 
@@ -257,9 +281,9 @@ Ava is out at second, shortstop to second baseman: circled `6-4`.
 
 ## Pitcher Tracking
 
-Write the starting pitcher in the PITCHER box at the top of the sheet.
+The header's `P` box is the home team's starter, who pitches the top of the 1st. The away starter goes in the first changeover row.
 
-**At inning boundaries:** write the incoming pitcher at the left end of the double line as `P↓Name#N`. Leave it off if the pitcher isn't changing.
+**At each changeover:** write the pitcher for the next half-inning in the Batter box of the changeover row, as `P:Ava`. Writing it every time, not only on a change, means the pitcher is always one glance up the column.
 
 **Mid-inning changes:** write `PC: Mia#3` in the Batter column of the next row before the next batter.
 
@@ -274,7 +298,7 @@ Use `#` for a short comment in the margin or across an empty part of the row, e.
 A batter block is all the rows belonging to one plate appearance. The rules:
 
 1. The batter's name **and all their pitches** go on the **first row** of the block.
-2. The block has one row per action: runner actions during the at-bat, then the batter's result. Rows that follow from the same play (overthrows after a hit) belong to it too.
+2. In the full style, the block has one row per action: runner actions during the at-bat, then the batter's result. Rows that follow from the same play (overthrows after a hit) belong to it too. In the compressed style, the block is usually a single row, with the runner moves inside it.
 3. Every row after the first gets the **L**.
 4. **Runner actions** appear mid-block and do **not** end it. The block ends on exactly one batter result in Plate (or the inning ending mid-at-bat).
 
@@ -286,12 +310,12 @@ A batter block is all the rows belonging to one plate appearance. The rules:
 
 | Symbol | Where | Meaning |
 |--------|-------|---------|
-| `.` | Pitches, below the line | Ball |
-| `^` `v` `<` `>` | Pitches, below the line | Optional: ball high, in the dirt, way left, way right |
-| `x` | Pitches, below the line | Contact (bat hit ball) |
-| `/` | Pitches, above the line | Strike swinging (optionally squiggly for a chase) |
-| `'` | Pitches, above the line | Strike looking |
-| `-` | Pitches, above the line | Foul |
+| `.` | Pitches, above the line | Ball |
+| `^` `v` `<` `>` | Pitches, above the line | Optional: ball high, in the dirt, way left, way right |
+| `/` | Pitches, below the line | Strike swinging (optionally squiggly for a chase) |
+| `'` | Pitches, below the line | Strike looking |
+| `-` | Pitches, below the line | Foul (after strike two, either line) |
+| `x` | Pitches, on the line | Contact (bat hit ball) |
 | `x1` `x2` `x3` `x4` | Plate | Single, double, triple, home run |
 | `BB` | Plate | Walk |
 | `HBP` | Plate | Hit by pitch |
@@ -310,7 +334,7 @@ A batter block is all the rows belonging to one plate appearance. The rules:
 | L | Batter / Pitches border | Continuation row of an at-bat |
 | R1, R2, … | HOME | Runs, numbered through the inning |
 | `#` | Margin | Scorer note |
-| `P↓Name#N` | Double line | Pitcher for the next inning |
+| `P:Name` | Changeover row, Batter box | Pitcher for the next half-inning |
 | `PC: Name#N` | Batter | Mid-inning pitching change |
 
 ### Fielder Position Numbers
@@ -349,16 +373,27 @@ Plate/field outs (batter never reached a base) go in Plate. Base outs go in the 
 | LE | Out for leaving early | base the runner left |
 | e# | Error by position #, no out | runner line |
 
-### Making the Sheet
+### Making the Scorebook
+
+```
+python3 make_book.py --pages 50          # instructions + 50 scoring pages -> book_test.pdf
+python3 make_book.py --ink gray          # grey instead of pale blue, plus a true-grayscale copy
+python3 make_book.py --holes             # test print: shows where wire-o punches land
+```
+
+- Letter landscape, wire at the top, flipped like a steno pad. The wide margin is on the binding edge: the top of fronts, the bottom of backs.
+- Three tables of 21 rows per page, with a header line and box score.
+- The instruction content (reference page, both example games, situation captions) is in `book_content.py`. `example_book.png` and `example_book_compressed.png` are pages 2 and 3 of the book: `python3 make_book.py --pages 0`, then `pdftoppm -r 150 -png -f 2 -l 2 -singlefile book_test.pdf example_book` (and `-f 3 -l 3` for the compressed page).
+
+### Making a Single Sheet
 
 ```
 python3 generate_scoresheet.py                         # letter, landscape
 python3 generate_scoresheet.py --orientation portrait
 ```
 
-- Landscape, one team per half; portrait also works
-- Rows are 30px: 21 rows per team per landscape page. `--row-height` changes this; 24px gives 26 rows, 27px gives 23
-- Long games spill to a second sheet
+- An older loose-sheet layout with one team per half, made before the scorebook. You can also ignore the team labels and alternate half-innings down it.
+- Rows are 30px: 21 rows per table on a landscape page. `--row-height` changes this; 24px gives 26 rows, 27px gives 23.
 
 To change the example sheet, edit the game data at the top of `make_example.py` and run it. It rebuilds `example_tracks.html` and, if Chrome is installed, `example_tracks.png`. The small figures in this README are built the same way by `make_readme_figures.py`.
 
@@ -374,9 +409,9 @@ Approximate column widths in notebook lines (turned 90°):
 |--------|---------|-------|----|----|----|------|
 | 2–3    | 3       | 2     | 1  | 1  | 1  | 2    |
 
-Keep strikes in the top half of the row and balls in the bottom half; on paper you can usually do this by eye, or draw a light pencil line through the Pitches column.
+Keep balls in the top half of the row and strikes in the bottom half; on paper you can usually do this by eye, or draw a light pencil line through the Pitches column.
 
-You can leave the sheet behind, or if you have a ruler, you can draw light pencil lines at the column boundaries before the game starts. You should still be able to fit both teams side by side on a larger notebook, but otherwise one team per page is fine — use facing pages for the two teams.
+You can leave the sheet behind, or if you have a ruler, you can draw light pencil lines at the column boundaries before the game starts. Half-innings alternate down the page just as in the scorebook, so there are no team sections to plan for.
 
 If the paper is too thick for the lines to show through, you can still use them to create the layout by using the lines on the edge of the torn out page. Mark columns at top, middle, and bottom. With thick paper you might be able to use the edge of the torn out sheet to make a light column.
 
